@@ -2,7 +2,7 @@ import fs from "node:fs";
 import assert from "node:assert/strict";
 import { PNG } from "pngjs";
 
-const proof = "evidence/1.1.5/";
+const proof = "evidence/1.2.0/";
 const log = [];
 const ink = 0x3e342eff;
 fs.mkdirSync(proof, { recursive: true });
@@ -29,7 +29,7 @@ for (const [name, x, y] of [
   ["hearts-world", 8080, 1140],
   ["victoria-world", 4000, 1380],
 ]) {
-  const now = crop(process.argv[2] || ".local/packaged115", name, x, y);
+  const now = crop(process.argv[2] || ".local/packaged120", name, x, y);
   fs.writeFileSync(proof + "border-" + name + ".png", PNG.sync.write(now));
   const path = proof + "old-campaign-" + name + ".png";
   if (fs.existsSync(".local/packaged085/campaign-" + name + ".png")) {

@@ -6,10 +6,10 @@ import assert from "node:assert/strict";
 import { setTimeout as sleep } from "node:timers/promises";
 import { PNG } from "pngjs";
 import { unzipSync } from "fflate";
-const root = path.resolve(process.argv[2] || ".local/test115");
+const root = path.resolve(process.argv[2] || ".local/test120");
 const file = (name) => path.join(root, name);
-assert.equal(fs.readFileSync(file("portable.ini"), "utf8"), "1.1.5");
-const out = ".local/packaged115";
+assert.equal(fs.readFileSync(file("portable.ini"), "utf8"), "1.2.0");
+const out = ".local/packaged120";
 fs.mkdirSync(out, { recursive: true });
 const child = spawn(file("edward-map-studio.exe"), ["--verify-offline"], {
   cwd: root,

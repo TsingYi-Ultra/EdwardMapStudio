@@ -2,7 +2,7 @@ import { desktop } from "./desktop.mjs";
 import fs from "node:fs";
 import assert from "node:assert/strict";
 import { setTimeout as wait } from "node:timers/promises";
-const proof = "evidence/1.1.5/";
+const proof = "evidence/1.2.0/";
 fs.mkdirSync(proof, { recursive: true });
 const { page: p, app } = await desktop(".local/legacy08.png");
 const btn = (name) => p.getByRole("button", { name, exact: true }).first(),

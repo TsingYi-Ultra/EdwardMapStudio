@@ -2,7 +2,7 @@ import { desktop } from "./desktop.mjs";
 import fs from "node:fs";
 import assert from "node:assert/strict";
 import { setTimeout as wait } from "node:timers/promises";
-const proof = "evidence/1.1.5/";
+const proof = "evidence/1.2.0/";
 fs.mkdirSync(proof, { recursive: true });
 const { page: p, app } = await desktop(".local/appearance100.png");
 const btn = (name) => p.getByRole("button", { name, exact: true }).first(),
@@ -53,7 +53,7 @@ const base = JSON.parse(
   fs.readFileSync(
     fs.existsSync(file)
       ? file
-      : ".local/packaged115/campaign-pieces-hearts.ems",
+      : ".local/packaged120/campaign-pieces-hearts.ems",
   ),
 );
 const { view } = base;
@@ -89,7 +89,7 @@ async function about(label) {
   const dialog = p.getByRole("dialog");
   await dialog.waitFor();
   const content = await dialog.innerText();
-  assert.match(content, /1\.1\.5/);
+  assert.match(content, /1\.2\.0/);
   assert.match(content, /免责声明[\s\S]*权利人/);
   assert.doesNotMatch(content, /内置|钢铁|维多利亚|CJK|快捷键/);
   await shot(label);

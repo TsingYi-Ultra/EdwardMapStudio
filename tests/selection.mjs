@@ -2,7 +2,7 @@ import { desktop } from "./desktop.mjs";
 import assert from "node:assert/strict";
 import { setTimeout as sleep } from "node:timers/promises";
 import fs from "node:fs";
-const dir = "evidence/1.1.5/";
+const dir = "evidence/1.2.0/";
 fs.mkdirSync(dir, { recursive: true });
 const { create, app } = await desktop();
 try {

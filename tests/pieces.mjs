@@ -2,7 +2,7 @@ import { desktop } from "./desktop.mjs";
 import fs from "node:fs";
 import assert from "node:assert/strict";
 import { setTimeout as wait } from "node:timers/promises";
-const proof = "evidence/1.1.5/";
+const proof = "evidence/1.2.0/";
 fs.mkdirSync(proof, { recursive: true });
 const { page: p, app } = await desktop(".local/pieces100.png");
 const btn = (name) => p.getByRole("button", { name, exact: true }).first(),
@@ -77,7 +77,7 @@ try {
     fs.readFileSync(
       fs.existsSync(".local/packaged07/campaign-canada.ems")
         ? ".local/packaged07/campaign-canada.ems"
-        : ".local/packaged115/campaign-canada.ems",
+        : ".local/packaged120/campaign-canada.ems",
     ),
   );
   doc.symbols[0].x = 2160;

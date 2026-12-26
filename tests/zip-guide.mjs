@@ -2,7 +2,7 @@ import fs from "node:fs";
 import assert from "node:assert/strict";
 import { desktop } from "./desktop.mjs";
 import { setTimeout as sleep } from "node:timers/promises";
-const dir = "evidence/1.1.5/export/";
+const dir = "evidence/1.2.0/export/";
 fs.mkdirSync(dir, { recursive: true });
 const { app, page: p } = await desktop();
 try {
@@ -14,7 +14,7 @@ try {
   await canvas.waitFor({ timeout: 35000 });
   const old = await canvas.elementHandle();
   const doc = JSON.parse(
-    fs.readFileSync(".local/packaged115/campaign-a.ems", "utf8"),
+    fs.readFileSync(".local/packaged120/campaign-a.ems", "utf8"),
   );
   await p.evaluate((doc) => {
     window.inject = doc;
@@ -42,7 +42,7 @@ try {
   await p
     .locator('button[aria-label="选择位置并保存 ZIP"]:enabled')
     .waitFor({ timeout: 20000 });
-  assert.match(await p.locator(".archivePanel").innerText(), /5 个原版文件/);
+  assert.match(await p.locator(".archivePanel").innerText(), /5 个文件通过回读校验/);
   await shot("preview");
   await p.setViewportSize({ width: 1180, height: 680 });
   await click("ZIP 使用指南");
@@ -53,7 +53,7 @@ try {
   await click("返回编辑");
   const before = await canvas.elementHandle();
   const lux = JSON.parse(
-    fs.readFileSync(".local/packaged115/campaign-lux.ems", "utf8"),
+    fs.readFileSync(".local/packaged120/campaign-lux.ems", "utf8"),
   );
   await p.evaluate((doc) => {
     window.inject = doc;

@@ -5,7 +5,7 @@ import { desktop } from "./desktop.mjs";
 import { decodeMap } from "../src/modules/hoi4";
 import { Model } from "../src/model";
 
-const dir = "evidence/1.1.5/";
+const dir = "evidence/1.2.0/";
 fs.mkdirSync(dir, { recursive: true });
 const w = decodeMap(
   fs.readFileSync("src-tauri/resources/hoi4/world.bin").buffer,

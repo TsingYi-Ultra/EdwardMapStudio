@@ -5,7 +5,7 @@ import { PNG } from "pngjs";
 import { setTimeout as wait } from "node:timers/promises";
 import { createHash } from "node:crypto";
 
-const out = "evidence/1.1.5/",
+const out = "evidence/1.2.0/",
   file = ".local/markers110.png";
 const d = JSON.parse(fs.readFileSync(out + "combined.ems"));
 const { page: p, app } = await desktop(file);
