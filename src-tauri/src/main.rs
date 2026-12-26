@@ -17,7 +17,7 @@ use tauri::{
 type Res<T> = Result<T, String>;
 const MANIFEST: &[u8] = include_bytes!("../resources/hoi4/manifest.json");
 const VICTORIA: &[u8] = include_bytes!("../resources/vic3/manifest.json");
-const REPAIR: &str = "内置资源缺失或损坏，请重新运行 Edward Map Studio 1.1.5 安装程序。";
+const REPAIR: &str = "内置资源缺失或损坏，请重新运行 Edward Map Studio 1.2.0 安装程序。";
 fn resource(dir: &Path, name: &str) -> Res<Vec<u8>> {
     let (dir, manifest, name) = match name {
         "vic3.bin" | "victoria.png" | "vic3-native.json" => (
@@ -177,7 +177,7 @@ fn preserve_recovery(s: State<Storage>) -> Res<()> {
         if !file.exists() {
             continue;
         }
-        let b = world::bytes(&file, 16_000_000)?;
+        let b = world::bytes(&file, 64_000_000)?;
         let archive = s.file(&format!("保留的恢复副本-{:x}.ems", Sha256::digest(&b)));
         if !archive.exists() {
             atomic(&archive, &b, false)?;
@@ -345,7 +345,7 @@ async fn open_project(recent: i32, s: State<'_, Storage>) -> Res<Option<Value>> 
     {
         return Err("请选择地图项目".into());
     }
-    let read = |p: &Path| project(&world::bytes(p, 16_000_000)?);
+    let read = |p: &Path| project(&world::bytes(p, 64_000_000)?);
     let (doc, restored) = match read(&path) {
         Ok(v) => (v, false),
         Err(e) => (read(&backup(&path)).map_err(|_| e)?, true),
@@ -360,7 +360,7 @@ async fn open_project(recent: i32, s: State<'_, Storage>) -> Res<Option<Value>> 
 }
 #[tauri::command]
 async fn save_project(path: Option<PathBuf>, data: String, s: State<'_, Storage>) -> Res<()> {
-    if data.len() > 16_000_000 {
+    if data.len() > 64_000_000 {
         return Err("项目过大，未覆盖原文件".into());
     }
     project(data.as_bytes())?;
@@ -403,11 +403,11 @@ async fn archive_destination(receipt: String, s: State<'_, Storage>) -> Res<Opti
     let lang = s.language();
     let victoria = receipt.starts_with(&format!(
         "\u{feff}{}",
-        caption(&lang, "Edward Map Studio 1.1.5　维多利亚 3 原版地图")
+        caption(&lang, "Edward Map Studio 1.2.0　维多利亚 3 原版地图")
     ));
     let hearts = receipt.starts_with(&format!(
         "\u{feff}{}",
-        caption(&lang, "Edward Map Studio 1.1.5　钢铁雄心 IV 地图")
+        caption(&lang, "Edward Map Studio 1.2.0　钢铁雄心 IV 地图")
     ));
     if !(victoria && receipt.contains("Steam 27028128")
         || hearts && receipt.contains("Steam 27391996"))
@@ -485,7 +485,7 @@ fn write_archive(request: Request<'_>, s: State<Storage>) -> Res<()> {
         return Err("未收到 ZIP 内容".into());
     };
     if bytes.len() < 52
-        || bytes.len() > 16_000_000
+        || bytes.len() > 64_000_000
         || !bytes.starts_with(b"PK\x03\x04")
         || !bytes[bytes.len() - 22..].starts_with(b"PK\x05\x06")
         || !receipt.contains(&format!("ZIP SHA-256　{:x}", Sha256::digest(bytes)))
@@ -495,7 +495,7 @@ fn write_archive(request: Request<'_>, s: State<Storage>) -> Res<()> {
     let side = path.with_extension(caption(&s.language(), "zip.说明.txt"));
     if side.exists()
         && !fs::read_to_string(&side)
-            .is_ok_and(|s| s.starts_with("\u{feff}Edward Map Studio 1.1.5"))
+            .is_ok_and(|s| s.starts_with("\u{feff}Edward Map Studio 1.2.0"))
     {
         return Err("同名说明文件已存在，请改用其他文件名".into());
     }

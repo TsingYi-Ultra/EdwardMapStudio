@@ -37,11 +37,11 @@ pub fn atomic(p: &Path, b: &[u8], save_backup: bool) -> Result<()> {
 pub fn project(b: &[u8]) -> Result<serde_json::Value> {
     let v: serde_json::Value = serde_json::from_slice(b).map_err(|_| "项目数据损坏")?;
     if v["format"] != "Edward Map Studio"
-        || !matches!(v["version"].as_u64(), Some(1..=9))
-        || (matches!(v["version"].as_u64(), Some(3..=9)) && !v["arrows"].is_array())
-        || (matches!(v["version"].as_u64(), Some(6..=9)) && !v["counters"].is_array())
+        || !matches!(v["version"].as_u64(), Some(1..=10))
+        || (matches!(v["version"].as_u64(), Some(3..=10)) && !v["arrows"].is_array())
+        || (matches!(v["version"].as_u64(), Some(6..=10)) && !v["counters"].is_array())
         || (v["version"] == 5 && !v["symbols"].is_array())
-        || (matches!(v["version"].as_u64(), Some(4..=9))
+        || (matches!(v["version"].as_u64(), Some(4..=10))
             && v["module"] != "hoi4"
             && v["module"] != "vic3")
         || (v["version"] != 1
