@@ -1,7 +1,7 @@
 import { desktop } from "./desktop.mjs";
 import assert from "node:assert/strict";
 import fs from "node:fs";
-const root = "evidence/1.1.5/languages/";
+const root = "evidence/1.2.0/languages/";
 fs.mkdirSync(root, { recursive: true });
 const { page: p, app } = await desktop();
 p.setDefaultTimeout(15000);

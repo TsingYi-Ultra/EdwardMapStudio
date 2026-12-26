@@ -10,6 +10,7 @@ export function victoriaFiles(
   source: VictoriaSource,
   owners: string[],
   changed: Set<number>,
+  custom?: ReadonlyMap<string, unknown>,
 ) {
   const { ids, keys } = w.vic!;
   const byID = new Map(ids.map((id, p) => [id, p]));
@@ -111,7 +112,10 @@ export function victoriaFiles(
   for (const s of stateHistory(result)) {
     const region = byKey.get(s.key);
     for (const part of s.parts) {
-      if (!part.ids.length || !Object.hasOwn(w.countries, part.owner))
+      if (
+        !part.ids.length ||
+        (!Object.hasOwn(w.countries, part.owner) && !custom?.has(part.owner))
+      )
         throw Error(tr("国家或建州记录无效　") + s.key);
       for (const id of part.ids) {
         const p = byID.get(id);

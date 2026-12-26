@@ -3,7 +3,7 @@ import fs from "node:fs";
 import assert from "node:assert/strict";
 import { setTimeout as wait } from "node:timers/promises";
 
-const out = "evidence/1.1.5/";
+const out = "evidence/1.2.0/";
 fs.mkdirSync(out, { recursive: true });
 const { page: p, app } = await desktop(".local/new-units.png");
 const errors = [];

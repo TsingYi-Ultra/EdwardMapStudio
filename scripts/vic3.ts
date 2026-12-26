@@ -271,11 +271,13 @@ function openingColor(rule: string) {
     "color = { " + values.map((n) => Math.round(n * 255)).join(" ") + " }",
   );
 }
+const reservedTags: string[] = [];
 for (const f of list("common/country_definitions")) {
   const src = read("common/country_definitions/" + f);
   for (const b of blocks(src)) {
     const t = body(src, b),
       tag = b.key;
+    reservedTags.push(tag);
     if (/dynamic_country_definition\s*=\s*yes/.test(t) && !t.includes("color"))
       continue;
     const key = dyn[tag] && countryScript.includes(dyn[tag]) ? dyn[tag] : tag;
@@ -284,6 +286,11 @@ for (const f of list("common/country_definitions")) {
       color: color(t),
       capital: sid.get(get(t, "capital")),
       category: get(t, "country_type"),
+      cultures:
+        t
+          .replace(/#.*/g, "")
+          .match(/\bcultures\s*=\s*\{([^}]*)\}/)?.[1]
+          .match(/\w+/g) ?? [],
     };
   }
 }
@@ -684,6 +691,7 @@ const vic = {
 const header = Buffer.from(
   JSON.stringify({
     ...meta,
+    reservedTags: reservedTags.sort(),
     key: source,
     pack,
     names,

@@ -29,11 +29,12 @@ assert.doesNotMatch(
   /<\/?(?:table|thead|tbody|th|td|tr)\b|^\s*\||\]\(docs\//im,
 );
 const record = (from, to) => {
-  const folder = to.endsWith(".ems")
-    ? "示例/"
-    : to.endsWith(".png")
-      ? "样图/"
-      : "验收/";
+  const folder =
+    to.endsWith(".ems") || to.endsWith("-资料.json")
+      ? "示例/"
+      : to.endsWith(".png")
+        ? "样图/"
+        : "验收/";
   copy(from, dir + folder + to);
   extra.push(folder + to);
 };
@@ -70,7 +71,7 @@ const add = (group, name, desc, a, b, left, right) =>
     left,
     right,
   ]);
-const home = ".local/packaged115/";
+const home = ".local/packaged120/";
 const log = read(home + "report.txt").toString();
 assert.ok(log.endsWith("验证通过"));
 const decodedReport = read(evidence + "解码核对.txt").toString();
@@ -174,9 +175,46 @@ assert.match(
   /provinces = \{ 9575 \}/,
 );
 checks.push("1939 特里尔单省 ZIP　" + hash(split));
-record(evidence + "钢四分省核对.txt", "钢四分省核对-" + version + ".txt");
+record(evidence + "自创国家核对.txt", "自创国家核对-" + version + ".txt");
 record(evidence + "单省转交.ems", "特里尔单省转交-" + version + ".ems");
-record(evidence + "标题栏与国名.txt", "标题栏与国名-" + version + ".txt");
+for (const [id, title] of [
+  ["hoi4", "钢四"],
+  ["vic3", "维三"],
+]) {
+  const project = JSON.parse(read(evidence + id + "-custom.ems"));
+  const g = project.groups.find((g) => g.customTag === "QZX");
+  assert.equal(project.version, 10);
+  assert.ok(g?.profile?.flag && g.profile.leader && g.profile.capital);
+  record(evidence + id + "-custom.ems", title + "自创国家-" + version + ".ems");
+  const { flag, portrait, ...profile } = g.profile;
+  if (id === "vic3") profile.capital = "xD080A0";
+  fs.writeFileSync(
+    evidence + id + "-profile.json",
+    JSON.stringify(profile, null, 2) + "\n",
+  );
+  record(
+    evidence + id + "-profile.json",
+    title + "自创国家-" + version + "-资料.json",
+  );
+  add(
+    version,
+    title + " · 创建国家",
+    "指定代码、国名与首都，上传旗帜，并为开局设置领导人。",
+    id + "-country.png",
+    id + "-ruler.png",
+    "首都与开局",
+    "领导人",
+  );
+  add(
+    version,
+    title + " · 新国家与游戏 ZIP",
+    "预览列出新国家、首都州与领导人。换包或还原前，请删除清单中标记为新增的文件。",
+    id + "-city.png",
+    id + "-archive.png",
+    "新首都",
+    "ZIP 预览",
+  );
+}
 for (const z of [
   "campaign-a.zip",
   "campaign-b.zip",
@@ -193,7 +231,7 @@ for (const z of [
 fs.writeFileSync(evidence + "游戏 ZIP 对照.txt", checks.join("\n") + "\n");
 record(evidence + "游戏 ZIP 对照.txt", "游戏 ZIP 对照-" + version + ".txt");
 add(
-  "1.1.5",
+  "1.2.0",
   "钢四单省转交",
   "将莱茵兰的特里尔交给法国。预览中可以核对新增州编号与需要备份的文件。",
   "transfer.png",
@@ -202,7 +240,7 @@ add(
   "ZIP 预览",
 );
 add(
-  "1.1.5",
+  "1.2.0",
   "台湾城市译名",
   "在显示设置中单独切换城市名。悉尼在台湾用名下显示为雪梨。",
   "sydney-zh.png",
@@ -211,7 +249,7 @@ add(
   "繁體中文（台灣）",
 );
 add(
-  "1.1.5",
+  "1.2.0",
   "自动国名",
   "100% 显示中大型国家的国名。放大后，原国名移出屏幕时会在可见国土内重新排版。",
   "names-world.png",

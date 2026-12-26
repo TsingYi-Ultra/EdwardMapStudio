@@ -1,4 +1,4 @@
-Edward Map Studio 1.1.5
+Edward Map Studio 1.2.0
 本地构建的地图资源来自《钢铁雄心 IV》1.20.2.1 和《维多利亚 3》1.15.3 的数据文件。游戏及其商标、原始数据由相应权利人持有。本工具与游戏发行方无隶属关系。
 字体为 Moirania 的 Anthropic Serif CJK Extension v1.2.2-rare-cjk 完整版。扩展轮廓和保留的原始西文字形有不同的许可范围。见 https://github.com/Moirania/Anthropic-Serif-CJK-Extension 及其中的 LICENSE 和 docs/COMPLIANCE.md。
 此构建供本地使用，未核实将游戏衍生数据及合成字体对外再分发的授权。请勿据此公开发布。

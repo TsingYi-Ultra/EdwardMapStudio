@@ -3,6 +3,9 @@ import type { Model } from "../model";
 import { blocks, body, stateHistory } from "./jomini";
 import { victoriaFiles, type VictoriaSource } from "./vicExport";
 import { historyPath, setup, spliceText, validateSetup } from "./vicSetup";
+import { countryNotes, newCountries } from "./customCountries";
+import { textures } from "./countryMedia";
+import { victoriaCountries } from "./countryFiles";
 import { zipSync, unzipSync } from "fflate";
 type Files = Record<string, string>;
 type Baseline = VictoriaSource & {
@@ -170,21 +173,34 @@ export function inspectArchive(
   bytes: Uint8Array,
   patch: Files,
   baseline: Files,
+  binary: Record<string, Uint8Array> = {},
 ) {
   const seen = new Set<string>();
   const unpacked = unzipSync(bytes, {
     filter: (e) => {
+      const image =
+        Object.hasOwn(binary, e.name) &&
+        /^game\/gfx\/coat_of_arms\/textured_emblems\/te_ems_[A-Z][A-Z0-9]{2}\.dds$/.test(
+          e.name,
+        );
       if (
-        !approved(e.name, baseline) ||
         seen.has(e.name.toLowerCase()) ||
-        !Object.hasOwn(patch, e.name)
+        (!image &&
+          (!approved(e.name, baseline) || !Object.hasOwn(patch, e.name)))
       )
         fail(tr("压缩包包含未知或重复路径 ") + e.name);
       seen.add(e.name.toLowerCase());
       return true;
     },
   });
-  if (seen.size !== Object.keys(patch).length) fail(tr("压缩包文件不完整。"));
+  if (seen.size !== Object.keys(patch).length + Object.keys(binary).length)
+    fail(tr("压缩包文件不完整。"));
+  for (const [file, data] of Object.entries(binary))
+    if (
+      unpacked[file]?.length !== data.length ||
+      !data.every((b, i) => b === unpacked[file][i])
+    )
+      fail(tr("ZIP 回读内容不符　") + file);
   for (const [file, txt] of Object.entries(patch)) {
     if (
       !txt.startsWith("\uFEFF") ||
@@ -211,9 +227,13 @@ export async function archive(
     w.config.mods.length
   )
     fail(tr("内置开局与项目不匹配。"));
+  const custom = newCountries(m, owners);
+  const added: Files = {};
+  for (const [file, text] of Object.entries(victoriaCountries(w, custom)))
+    added["game/" + file] = text;
   const old = w.starts[0].owners,
-    active = new Set(old.filter(Boolean)),
-    notes: string[] = [],
+    active = new Set([...old.filter(Boolean), ...custom.keys()]),
+    notes = countryNotes(m, custom),
     moves: string[] = [];
   for (let p = 1; p < old.length; p++) {
     if (old[p] === owners[p]) continue;
@@ -224,7 +244,7 @@ export async function archive(
           vic.ids[p] +
           tr(" 无法对应开局国家 ") +
           owners[p] +
-          tr("，请映射到 1836 年已有领地的国家。"),
+          tr("，请使用自创国家或 1836 年有领土的原版国家。"),
       );
     moves.push(
       vic.ids[p] +
@@ -260,9 +280,10 @@ export async function archive(
     );
   const patch: Files = {
     ...plan.files,
+    ...added,
     ...countries(m, source, plan.capitals, notes, plan.retired),
   };
-  const regenerated = victoriaFiles(w, source, owners, changed);
+  const regenerated = victoriaFiles(w, source, owners, changed, custom);
   if (changed.size) {
     const states = regenerated[historyPath.slice(5)];
     patch[historyPath] = plan.retired.size
@@ -271,7 +292,10 @@ export async function archive(
   }
   for (const [name, text] of Object.entries(patch))
     if (original[name] === text) delete patch[name];
-  const files = Object.keys(patch).sort();
+  const binary: Record<string, Uint8Array> = {};
+  for (const [name, bytes] of Object.entries(textures(custom, true)))
+    binary["game/" + name] = bytes;
+  const files = [...Object.keys(patch), ...Object.keys(binary)].sort();
   if (!files.length)
     fail(
       tr(
@@ -280,15 +304,30 @@ export async function archive(
     );
   const versions: string[] = [],
     entries: Record<string, Uint8Array> = {};
+  const allowed = { ...original, ...added };
   for (const f of files) {
-    if (!approved(f, original)) fail(tr("未授权的原版路径　") + f);
-    const before = await sha(original[f]);
-    if (before !== source.digests[f.slice(5)])
+    if (binary[f]) {
+      entries[f] = binary[f];
+      versions.push(
+        f +
+          tr("\r\n  新增文件，还原时删除") +
+          tr("\r\n  导出 SHA-256　") +
+          (await sha(binary[f])),
+      );
+      continue;
+    }
+    if (!approved(f, allowed)) fail(tr("未授权的原版路径　") + f);
+    const fresh = Object.hasOwn(added, f);
+    const before = fresh ? "" : await sha(original[f]);
+    if (
+      fresh ? Object.hasOwn(original, f) : before !== source.digests[f.slice(5)]
+    )
       fail(tr("文件与基准签名不符　") + f);
     versions.push(
       f +
-        tr("\r\n  原版 SHA-256　") +
-        before +
+        (fresh
+          ? tr("\r\n  新增文件，还原时删除")
+          : tr("\r\n  原版 SHA-256　") + before) +
         tr("\r\n  导出 SHA-256　") +
         (await sha(patch[f])),
     );
@@ -298,7 +337,7 @@ export async function archive(
     level: 6,
     mtime: new Date(2026, 0, 1, 0, 0, 0),
   });
-  inspectArchive(zip, patch, original);
+  inspectArchive(zip, patch, allowed, binary);
   const merged = { ...original, ...patch };
   const scopes = stateHistory(merged[historyPath]),
     ids = new Map(vic.ids.map((id, i) => [id, i]));
@@ -331,7 +370,10 @@ export async function archive(
         if (!active.has(b.key)) continue;
         if (seen.has(b.key)) fail(tr("国家定义重名 ") + b.key);
         seen.add(b.key);
-        const dest = plan.capitals.get(b.key);
+        const country = custom.get(b.key);
+        const dest = country
+          ? vic.keys[country.capital]
+          : plan.capitals.get(b.key);
         if (
           dest &&
           (!body(src, b).includes(dest) ||
@@ -348,7 +390,7 @@ export async function archive(
     changed.size +
     tr(" 个地理州。") +
     files.length +
-    tr(" 个原版文件通过回读校验。");
+    tr(" 个文件通过回读校验。");
   const canvas =
     tr("像素覆盖（") +
     m.pixels.size +
@@ -358,7 +400,7 @@ export async function archive(
   const receipt =
     "\uFEFF" +
     [
-      tr("Edward Map Studio 1.1.5　维多利亚 3 原版地图"),
+      tr("Edward Map Studio 1.2.0　维多利亚 3 原版地图"),
       "1.15.3　Steam 27028128　1836.1.1　" + source.revision,
       tr("内容　") + w.config.dlc.join("、") + tr("　无模组"),
       tr("基准　") + w.key,

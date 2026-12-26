@@ -1,5 +1,16 @@
 import { tr } from "./i18n";
+import {
+  customTags,
+  newCountries,
+  validateCustom,
+} from "./modules/customCountries";
 import type { Model } from "./model";
+import { encodeBase64, textures } from "./modules/countryMedia";
+import {
+  heartsCountries,
+  heartsFlags,
+  victoriaCountries,
+} from "./modules/countryFiles";
 import { moduleOf, bundled } from "./modules/catalog";
 import { victoriaFiles, type VictoriaSource } from "./modules/vicExport";
 import { heartsPlan, type HeartsSource } from "./modules/hoiExport";
@@ -11,6 +22,7 @@ export function assignments(m: Model) {
     owners = base.owners.slice();
   const changed = new Set<number>(),
     missing = new Set<string>();
+  for (const g of m.groups.values()) validateCustom(m, g);
   for (const [p, blocks] of m.parts) {
     const values = new Set<string>();
     for (const b of blocks) {
@@ -27,11 +39,11 @@ export function assignments(m: Model) {
             w.vic?.ids[p] ?? p,
           ),
         );
-      const tag = group.tag || group.nativeTag;
+      const tag = group.tag || group.nativeTag || group.customTag;
       if (
         !tag ||
         !/^[A-Z0-9]{3}$/.test(tag) ||
-        !Object.hasOwn(w.countries, tag)
+        (!group.customTag && !Object.hasOwn(w.countries, tag))
       ) {
         missing.add(tr("{0}（领地 {1}）", group.name, group.id));
         continue;
@@ -59,9 +71,26 @@ export function nativeFiles(m: Model, source: VictoriaSource | HeartsSource) {
     mod = moduleOf(w);
   const plan = w.vic
     ? undefined
-    : heartsPlan(w, source as HeartsSource, owners, changed, m.preset);
+    : heartsPlan(
+        w,
+        source as HeartsSource,
+        owners,
+        changed,
+        m.preset,
+        customTags(m),
+      );
+  const custom = newCountries(m, owners, plan?.destination);
   const files =
-    plan?.files ?? victoriaFiles(w, source as VictoriaSource, owners, changed);
+    plan?.files ??
+    victoriaFiles(w, source as VictoriaSource, owners, changed, custom);
+  Object.assign(
+    files,
+    w.vic ? victoriaCountries(w, custom) : heartsCountries(custom),
+  );
+  for (const [path, bytes] of Object.entries(
+    w.vic ? textures(custom, true) : heartsFlags(custom),
+  ))
+    files[path] = encodeBase64(bytes);
   const rows = [tr("省份,地理州编号,地理州键,所有者")];
   for (const p of m.parts.keys())
     rows.push(
@@ -83,6 +112,11 @@ export function nativeFiles(m: Model, source: VictoriaSource | HeartsSource) {
       source: w.key,
       mapping: w.pack!.mapping,
       date,
+      ...(custom.size && {
+        countries: [...custom.values()].map(
+          ({ tag, name, color, capital }) => ({ tag, name, color, capital }),
+        ),
+      }),
       changed: [...changed].sort((a, b) => a - b),
       files: Object.keys(files),
     },
@@ -90,7 +124,7 @@ export function nativeFiles(m: Model, source: VictoriaSource | HeartsSource) {
     2,
   );
   files[tr("说明.txt")] =
-    "\uFEFFEdward Map Studio 1.1.5\r\n《" +
+    "\uFEFFEdward Map Studio 1.2.0\r\n《" +
     tr(mod.title) +
     "》" +
     mod.pack.version +
@@ -101,7 +135,7 @@ export function nativeFiles(m: Model, source: VictoriaSource | HeartsSource) {
     tr("\r\n变更州数 ") +
     changed.size +
     tr(
-      "。空白地图未填色的省份沿用原版。仅处理所有权，忽略逐像素覆盖、显示颜色、名称与绘制线条。\r\n",
+      "。空白地图未填色的省份沿用原版。包括归属和自创国家资料，不含像素覆盖和绘图标注。\r\n",
     ) +
     (w.vic
       ? tr(

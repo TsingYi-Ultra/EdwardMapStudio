@@ -4,10 +4,10 @@ import path from "node:path";
 import { spawn } from "node:child_process";
 import assert from "node:assert/strict";
 import { setTimeout as sleep } from "node:timers/promises";
-const root = path.resolve(process.argv[2] || ".local/test115");
+const root = path.resolve(process.argv[2] || ".local/test120");
 const file = (name) => path.join(root, name);
-assert.equal(fs.readFileSync(file("portable.ini"), "utf8"), "1.1.5");
-const out = "evidence/1.1.5";
+assert.equal(fs.readFileSync(file("portable.ini"), "utf8"), "1.2.0");
+const out = "evidence/1.2.0";
 fs.mkdirSync(out, { recursive: true });
 const entries = [];
 for (const scale of [100, 125, 150]) {

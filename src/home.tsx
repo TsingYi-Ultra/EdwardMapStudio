@@ -30,7 +30,7 @@ import { About } from "./ui";
 import mark from "./mark.svg";
 const Editor = lazy(() => import("./app").then((m) => ({ default: m.Editor })));
 const repair =
-  "内置资源无法加载，请重新运行 Edward Map Studio 1.1.5 安装程序。";
+  "内置资源无法加载，请重新运行 Edward Map Studio 1.2.0 安装程序。";
 async function prepare() {
   const [settings, bytes, art] = await Promise.all([
     info().then((init) => {
@@ -269,7 +269,7 @@ export function App() {
           <p className="empty">{tr("保存或打开的地图项目会显示在这里。")}</p>
         )}
       </section>
-      <div className="imprint">Edward Map Studio　·　1.1.5</div>
+      <div className="imprint">Edward Map Studio　·　1.2.0</div>
       {about && <About close={() => showAbout(false)} />}
     </main>
   );

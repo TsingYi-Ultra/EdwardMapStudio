@@ -63,6 +63,22 @@ indexBlocks(world);
 const { sparse, fixed, count, neighbors } = fitCurves(world);
 const read = (p: string) =>
   fs.readFileSync(path.join(input, p), "utf8").replace(/^\uFEFF/, "");
+// Unlanded and civil war tags cannot be reused by custom countries.
+const reservedTags = fs
+  .readdirSync(path.join(input, "common/country_tags"))
+  .filter((file) => file.endsWith(".txt"))
+  .flatMap((file) =>
+    Array.from(
+      read("common/country_tags/" + file).matchAll(
+        /^[ \t]*([A-Z0-9]{3})\s*=/gm,
+      ),
+      (m) => m[1],
+    ),
+  )
+  .sort();
+assert.ok(
+  Object.keys(world.countries).every((tag) => reservedTags.includes(tag)),
+);
 localizeCountries(
   world.countries,
   heartsNames(read),
@@ -93,7 +109,15 @@ const pack = {
   edges: count,
 };
 const header = Buffer.from(
-  JSON.stringify({ ...m, pack, neighbors, special, names, cityAtlas }),
+  JSON.stringify({
+    ...m,
+    reservedTags,
+    pack,
+    neighbors,
+    special,
+    names,
+    cityAtlas,
+  }),
 );
 const padded = Buffer.alloc(Math.ceil(header.length / 4) * 4 + 4, 32);
 padded.writeUInt32LE(padded.length - 4);
@@ -134,6 +158,7 @@ const manifest = {
     "history/states/*.txt",
     "map/buildings.txt",
     "common/countries",
+    "common/country_tags",
     "history/countries",
     "localisation",
     "common/bookmarks",

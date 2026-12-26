@@ -4,8 +4,8 @@ import fs from "node:fs";
 import path from "node:path";
 import assert from "node:assert/strict";
 import { createHash } from "node:crypto";
-const base = process.argv[2] || ".local/packaged115";
-const proof = "evidence/1.1.5/";
+const base = process.argv[2] || ".local/packaged120";
+const proof = "evidence/1.2.0/";
 fs.mkdirSync(proof, { recursive: true });
 const log = [],
   report = (s) => {

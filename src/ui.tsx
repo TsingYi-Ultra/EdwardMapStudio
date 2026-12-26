@@ -1,5 +1,6 @@
 import { dateName, tr } from "./i18n";
 import { decentralized, relations } from "./modules/politics";
+import { CountryEditor, Thumbnail } from "./countryEditor";
 import { moduleOf } from "./modules/catalog";
 import { useEffect, useRef, useState, type ReactNode } from "react";
 import {
@@ -138,7 +139,7 @@ export function Dialog({
 export function About({ close }: { close: () => void }) {
   return (
     <Dialog title="Edward Map Studio" close={close}>
-      <p className="versionLine">{tr("版本 1.1.5")}</p>
+      <p className="versionLine">{tr("版本 1.2.0")}</p>
       <p>{tr("用于绘制政治地图和手动兵棋推演的离线桌面工具。")}</p>
       <section className="disclaimer">
         <h3>{tr("免责声明")}</h3>
@@ -350,7 +351,11 @@ export function Palette({
       <div className="list">
         {[...m.groups.values()]
           .filter((g) =>
-            (g.name + g.tag + g.label.text)
+            (
+              g.name +
+              (g.tag || g.customTag || g.nativeTag || "") +
+              g.label.text
+            )
               .toUpperCase()
               .includes(search.toUpperCase()),
           )
@@ -362,7 +367,7 @@ export function Palette({
             >
               <Swatch v={m.displayed.get(g.id)!.color} />
               <span>{g.name}</span>
-              <small>{g.tag}</small>
+              <small>{g.tag || g.customTag || g.nativeTag}</small>
               {m.active === g.id && <Check />}
             </button>
           ))}
@@ -447,6 +452,82 @@ export function NumberField({
     </label>
   );
 }
+
+function CountryBinding({
+  m,
+  g,
+  edit,
+}: {
+  m: Model;
+  g: Group;
+  edit: (g: Group) => void;
+}) {
+  const [editing, setEditing] = useState(false);
+  const close = () => setEditing(false);
+  const title = g.customTag ? "编辑自创国家" : "自创国家";
+  return (
+    <>
+      {editing && (
+        <Dialog title={title} close={close}>
+          <CountryEditor m={m} g={g} edit={edit} close={close} />
+        </Dialog>
+      )}
+      <label className="row between">
+        {tr("国家代码")}
+        <select
+          aria-label={tr("国家代码")}
+          style={{ maxWidth: "62%" }}
+          value={g.customTag ?? g.nativeTag ?? ""}
+          onChange={(ev) =>
+            edit({
+              ...g,
+              customTag: undefined,
+              profile: undefined,
+              nativeTag: ev.target.value || undefined,
+            })
+          }
+        >
+          <option value="">{tr("未映射")}</option>
+          {g.customTag && (
+            <option value={g.customTag}>
+              {g.customTag}　{g.name}
+            </option>
+          )}
+          {Object.keys(m.w.countries)
+            .filter((tag) => /^[A-Z0-9]{3}$/.test(tag))
+            .sort()
+            .map((tag) => (
+              <option key={tag} value={tag}>
+                {tag}　{m.defaultCountryName(tag)}
+              </option>
+            ))}
+        </select>
+      </label>
+      <button
+        aria-label={tr(title)}
+        className="outline countryLaunch"
+        onClick={() => setEditing(true)}
+      >
+        {g.profile?.flag ? (
+          <Thumbnail kind="flag" data={g.profile.flag} />
+        ) : g.customTag ? (
+          <Type />
+        ) : (
+          <Plus />
+        )}
+        {tr(title)}
+      </button>
+      {g.customTag && (
+        <small>
+          {tr(
+            "请为新国家填色至少一个完整省份。导出 ZIP 时会写入国名和领地颜色。",
+          )}
+        </small>
+      )}
+    </>
+  );
+}
+
 export function Inspector({
   engine: e,
   close,
@@ -480,14 +561,16 @@ export function Inspector({
       <button className="groupButton" onClick={choose}>
         <Swatch v={m.displayed.get(g.id)!.color} />
         <span>{g.name}</span>
-        <small>{g.tag || g.color}</small>
+        <small>{g.tag || g.customTag || g.nativeTag || g.color}</small>
         <ChevronDown />
       </button>
-      <TextField
-        title="领地名称"
-        value={g.name}
-        update={(name) => edit({ ...g, name: name.trim() || g.name })}
-      />
+      {!g.customTag && (
+        <TextField
+          title="领地名称"
+          value={g.name}
+          update={(name) => edit({ ...g, name: name.trim() || g.name })}
+        />
+      )}
       {relation && (
         <small>
           {tr(relations[relation.type])}　{tr("·　宗主国")}{" "}
@@ -501,28 +584,12 @@ export function Inspector({
         <small>{tr("分权国家 · 白底与本国色内沿")}</small>
       )}
       {!g.tag && (
-        <label className="row between">
-          {tr("国家代码")}
-          <select
-            aria-label={tr("国家代码")}
-            title={tr("将领地对应到原版国家代码")}
-            style={{ maxWidth: "62%" }}
-            value={g.nativeTag ?? ""}
-            onChange={(ev) =>
-              edit({ ...g, nativeTag: ev.target.value || undefined })
-            }
-          >
-            <option value="">{tr("未映射")}</option>
-            {Object.keys(m.w.countries)
-              .filter((tag) => /^[A-Z0-9]{3}$/.test(tag))
-              .sort()
-              .map((tag) => (
-                <option key={tag} value={tag}>
-                  {tag}　{m.defaultCountryName(tag)}
-                </option>
-              ))}
-          </select>
-        </label>
+        <CountryBinding
+          key={[g.id, g.customTag, g.nativeTag, g.name].join("/")}
+          m={m}
+          g={g}
+          edit={edit}
+        />
       )}
       <div className="line" />
       <div className="row between">

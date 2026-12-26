@@ -39,7 +39,7 @@ export function decodePack(
     return m;
   } catch {
     throw Error(
-      "内置地图不完整，请重新运行 Edward Map Studio 1.1.5 安装程序。",
+      "内置地图不完整，请重新运行 Edward Map Studio 1.2.0 安装程序。",
     );
   }
 }
