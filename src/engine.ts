@@ -376,6 +376,7 @@ export class Engine {
       v.zoom,
       v.cityMode,
       v.cityLanguage,
+      m.revision,
       v.annotations,
       v.defenses,
       m.arrowRevision,
@@ -398,6 +399,8 @@ export class Engine {
         cTool.transient && v.counters !== false
           ? [...pieces(m.counters, w, logical)]
           : counters,
+        m.groups,
+        m.fill,
       );
     }
     drawCities(ctx, w.cityAtlas, this.paths, this.cityPlan, px);
@@ -480,11 +483,14 @@ export class Engine {
       b = m.block(idx),
       p = m.province(b),
       s = w.state[p],
+      owner = m.groups.get(m.fill[p]),
       name =
-        this.cities.byProvince
+        (owner?.profile?.capital === p && owner?.profile?.city) ||
+        (this.cities.byProvince
           .get(p)
           ?.map((c) => cityName(c, m.preset, v.cityLanguage))
-          .join("、") ?? w.names?.[p],
+          .join("、") ??
+          w.names?.[p]),
       g = m.groups.get(m.groupAt(idx)),
       start = m.start;
     const detail =
@@ -502,7 +508,10 @@ export class Engine {
               (w.vic?.ids[p] ?? p),
             detail,
             g
-              ? g.name + (w.vic && g.tag ? "（" + g.tag + "）" : "")
+              ? g.name +
+                (g.customTag || (w.vic && g.tag)
+                  ? "（" + (g.customTag || g.tag) + "）"
+                  : "")
               : tr("未着色"),
             this.unit === "州" && m.mixed(b) ? tr("混合归属") : "",
             start && start.controls[p] !== start.owners[p]

@@ -8,6 +8,7 @@ import {
   type Counter,
   type CounterEdit,
 } from "./counterData";
+import { validateCustom } from "./modules/customCountries";
 import { politicalGroups } from "./modules/politics";
 export type Point = { x: number; y: number };
 type Camera = Point & { zoom: number };
@@ -56,6 +57,7 @@ export type World = {
   kind: number[];
   state: number[];
   states: Record<number, { name: string; impassable: boolean; link: number }>;
+  reservedTags?: string[];
   countries: Record<
     string,
     {
@@ -65,6 +67,7 @@ export type World = {
       color: string;
       capital?: number;
       category?: string;
+      cultures?: string[];
     }
   >;
   starts: Start[];
@@ -160,6 +163,8 @@ export type Group = {
   name: string;
   tag: string;
   nativeTag?: string;
+  customTag?: string;
+  profile?: import("./modules/countryProfile").Profile;
   color: string;
   label: Label;
 };
@@ -518,6 +523,7 @@ export class Model {
     this.recent = [c, ...this.recent.filter((x) => x !== c)].slice(0, 10);
   }
   replace(g: Group) {
+    validateCustom(this, g);
     const old = this.groups.get(g.id);
     if (JSON.stringify(old) === JSON.stringify(g)) return;
     if (g.id > 65533) throw Error("领地数量已到上限");
@@ -660,18 +666,24 @@ export class Model {
       if (last && last[1] === pos && last[2] === v) last[1]++;
       else pixels.push([pos, pos + 1, v]);
     }
+    const groups = [...this.groups.values()];
+    const custom = groups.some((g) => g.customTag !== undefined);
     return {
       format: "Edward Map Studio",
-      version: this.w.pack
-        ? this.counters.length
-          ? this.counters.some(requiresV9)
-            ? 9
-            : 8
-          : this.symbols.length
-            ? 5
-            : 4
-        : 1,
-      ...(this.counters.length ? { counters: this.counters.slice() } : {}),
+      version: custom
+        ? 10
+        : this.w.pack
+          ? this.counters.length
+            ? this.counters.some(requiresV9)
+              ? 9
+              : 8
+            : this.symbols.length
+              ? 5
+              : 4
+          : 1,
+      ...(custom || this.counters.length
+        ? { counters: this.counters.slice() }
+        : {}),
       ...(this.symbols.length ? { symbols: this.symbols.slice() } : {}),
       arrows: this.arrows.slice(),
       map: this.w.key,
@@ -692,7 +704,7 @@ export class Model {
       active: this.active,
       view: { ...this.view },
       edits,
-      groups: [...this.groups.values()],
+      groups,
       recent: this.recent,
     };
   }
@@ -703,7 +715,7 @@ export class Model {
           ? w.pack.legacy.includes(d.map)
           : w.key === d.map
         : ((!w.vic && (d.version === 2 || d.version === 3)) ||
-            ([4, 5, 6, 7, 8, 9].includes(d.version) &&
+            ([4, 5, 6, 7, 8, 9, 10].includes(d.version) &&
               d.module === (w.vic ? "vic3" : "hoi4"))) &&
           w.pack &&
           w.key === d.map &&
@@ -736,6 +748,8 @@ export class Model {
     const original = new Map(m.groups);
     m.groups.clear();
     for (const g of d.groups) {
+      if (g.customTag !== undefined && d.version < 10) bad();
+      validateCustom(m, g);
       const l = g.label;
       if (
         !Number.isInteger(g.id) ||

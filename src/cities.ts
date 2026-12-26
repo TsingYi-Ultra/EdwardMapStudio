@@ -7,6 +7,7 @@ import type {
   City,
   CityAtlas,
   CityLanguage,
+  Group,
   Frame,
   View,
   World,
@@ -155,6 +156,54 @@ export class CityLayer {
       this.rows.get(row)!.push(c);
     }
   }
+  private pins = new Map<number, Point>();
+  private capitalCities(groups?: Map<number, Group>, fill?: Uint16Array) {
+    const extras = new Map<number, City>();
+    if (!groups || !fill) return extras;
+    for (const g of groups.values()) {
+      const p = g.profile?.capital;
+      if (!g.customTag || !p || fill[p] !== g.id) continue;
+      const list = this.byProvince.get(p);
+      const city = list?.find((c) => c.id.endsWith("-city")) ?? list?.[0];
+      const name = g.profile?.city;
+      if (!city && !name) continue;
+      let pos = this.pins.get(p);
+      if (!city && !pos) {
+        // Use the middle of a real province run, even on islands or concave borders.
+        const { grid, w } = this.w;
+        let best = 0;
+        for (let i = grid.indexOf(p); i >= 0; i = grid.indexOf(p, i)) {
+          const start = i;
+          do {
+            i++;
+          } while (i % w && grid[i] === p);
+          if (i - start > best) {
+            best = i - start;
+            pos = { x: (start % w) + best / 2, y: Math.floor(start / w) + 0.5 };
+          }
+        }
+        if (pos) this.pins.set(p, pos);
+      }
+      if (city || pos) {
+        const pin: City = city ?? {
+          ...pos!,
+          id: "capital-" + p,
+          major: true,
+          province: p,
+          anchor: "interior",
+          points: 0,
+          zh: name!,
+          en: name!,
+        };
+        extras.set(p, {
+          ...pin,
+          major: true,
+          ...(name && { zh: name, tw: name, en: name, historical: undefined }),
+        });
+      }
+    }
+    return extras;
+  }
   plan(
     f: Frame,
     view: View,
@@ -164,6 +213,8 @@ export class CityLayer {
     arrowScale = 1,
     symbols: Badge[] = [],
     units: PiecePosition[] = [],
+    groups?: Map<number, Group>,
+    fill?: Uint16Array,
   ): CityPlan {
     const { w } = this,
       atlas = w.cityAtlas;
@@ -173,7 +224,17 @@ export class CityLayer {
     const detail = view.cityMode === "所有城市" && view.zoom >= detailZoom;
     const regional = view.zoom >= detailZoom;
     const reserved = new Obstacles(),
-      capitals = this.centres(preset);
+      capitals = new Set(this.centres(preset));
+    const extras = this.capitalCities(groups, fill);
+    const added = new Map<number, City[]>();
+    for (const pin of extras.values()) {
+      capitals.add(pin.id);
+      if (!this.byProvince.has(pin.province)) {
+        const row = Math.floor(pin.y / 64);
+        if (!added.has(row)) added.set(row, []);
+        added.get(row)!.push(pin);
+      }
+    }
     for (const ink of countries) {
       const box = expand(countryBox(ink, f), w.vic ? 3 : 5);
       if (overlaps(box, [-240, -100, width + 240, height + 100]))
@@ -203,7 +264,12 @@ export class CityLayer {
       Math.floor((top + (height + 80) / scale) / 64),
     );
     for (let row = first; row <= last; row++) {
-      for (const city of this.rows.get(row) ?? []) {
+      const list = this.rows.get(row) ?? [];
+      for (const original of added.has(row)
+        ? list.concat(added.get(row)!)
+        : list) {
+        const pin = extras.get(original.province);
+        const city = pin?.id === original.id ? pin : original;
         if (!city.major && !detail) continue;
         const y = (city.y - top) * scale;
         if (y < -80 || y > height + 80) continue;
@@ -253,13 +319,17 @@ export class CityLayer {
       const inView = x >= 0 && y >= 0 && x < width && y < height;
       if (inView) result.marks.push(mark);
       const text = cityName(city, preset, view.cityLanguage);
-      const run = atlas.runs[text];
-      if (!run) continue;
+      const run = Object.hasOwn(atlas.runs, text)
+        ? atlas.runs[text]
+        : undefined;
+      if (!run && !extras.has(city.province)) continue;
       const size =
         (major ? (regional ? 15.5 : view.zoom >= 2 ? 14 : 12.5) : 12.8) +
         (view.cityLanguage === "英文" ? 0.6 : 0);
-      const a = (run.width * size) / 2000,
-        b = (run.height * size) / 2000,
+      const a = run
+          ? (run.width * size) / 2000
+          : Array.from(text).length * size,
+        b = run ? (run.height * size) / 2000 : size * 1.16,
         d = r + 4.15;
       const offsets = [
         [d, -b / 2],
@@ -323,13 +393,24 @@ export function drawCities(
   for (const { label, major } of plan.marks) {
     if (!label || !overlaps(tile, expand(label.box, 3))) continue;
     const { text, size, box } = label,
-      run = atlas.runs[text];
+      run = Object.hasOwn(atlas.runs, text) ? atlas.runs[text] : undefined;
     const scale = size / 2000,
       mid = (box[1] + box[3]) * 0.5;
     const ink = major ? "#332b26" : "#403934";
     ctx.strokeStyle = "rgba(255,250,236,0.96)";
     ctx.fillStyle = ink;
     ctx.lineWidth = (major ? 2.65 : 2.35) / scale;
+    if (!run) {
+      ctx.save();
+      ctx.setTransform(ratio, 0, 0, ratio, -ox, -oy);
+      ctx.font = size + 'px EdwardSerif, "Microsoft YaHei UI", sans-serif';
+      ctx.textBaseline = "middle";
+      ctx.lineWidth = major ? 2.65 : 2.35;
+      ctx.strokeText(text, box[0], mid, box[2] - box[0]);
+      ctx.fillText(text, box[0], mid, box[2] - box[0]);
+      ctx.restore();
+      continue;
+    }
     const glyphs = run.glyphs;
     for (let i = 0; i < glyphs.length; i += 3) {
       const id = glyphs[i];

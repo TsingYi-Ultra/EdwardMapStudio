@@ -111,6 +111,8 @@ export async function exportMap(
     1,
     symbols,
     units,
+    groups,
+    fill,
   );
   // 导出线程的领地字形还要回传给主窗口，单独缓存城市字形。
   const cityPaths = new Map<number, Path2D>();

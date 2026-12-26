@@ -392,6 +392,7 @@ export function Editor({ scene, home, replace }: Props) {
         !e ||
         event.isComposing ||
         event.keyCode === 229 ||
+        document.querySelector("dialog[open] .countrySheet") ||
         modal ||
         progress >= 0
       )
@@ -803,8 +804,10 @@ export function Editor({ scene, home, replace }: Props) {
                     tool("单点填色");
                   }}
                   commit={(c, add) => {
-                    if (add) m.add(c);
-                    else m.replace({ ...m.group, color: c });
+                    if (add) {
+                      m.add(c);
+                      inspect(true);
+                    } else m.replace({ ...m.group, color: c });
                     e?.refresh();
                     tool("单点填色");
                   }}
