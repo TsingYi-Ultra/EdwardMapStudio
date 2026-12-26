@@ -1,0 +1,18 @@
+/.tools/
+/env.ps1
+/node_modules/
+/src-tauri/target/
+/src-tauri/gen/
+/src-tauri/resources/hoi4/
+/src-tauri/resources/vic3/
+/dist/
+/release/
+/.local/
+/evidence/
+/作品备份/
+/Edward Map Studio/
+*.ems
+*.ttf
+*.woff2
+*.bin
+*.log
