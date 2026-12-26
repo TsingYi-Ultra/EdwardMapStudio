@@ -31,7 +31,7 @@
     SetOutPath "$INSTDIR\resources\vic3"
     File "${TAURIDIR}\resources\vic3\*"
     FileOpen $0 "$INSTDIR\portable.ini" w
-    FileWrite $0 "1.1.5"
+    FileWrite $0 "1.2.0"
     FileClose $0
     ${If} ${Errors}
       SetErrorLevel 4
