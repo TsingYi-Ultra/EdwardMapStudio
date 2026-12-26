@@ -1,0 +1,269 @@
+/* The theme changes the interface only. Map ink and exported artwork are independent. */
+:root[data-theme="dark"] {
+  color-scheme: dark;
+  --paper: #252829;
+  --warm: #1e2122;
+  --ink: #faf3e8;
+  --line: #464849;
+  --muted: #c3bcb1;
+  --soft: #36393a;
+  --coral: #f4a182;
+  --rose: #533930;
+  --selection-paper: #444646;
+  --edge-light: #575855;
+  --outline: #f69770;
+  --ink-secondary: #d3cabe;
+  --surface-shadow: 0 6px 24px #090a0b52, 0 1px 4px #090a0b47;
+  --backdrop: #191c1d;
+  --control: #1b1e20;
+  --muted-control: #303335;
+  --hover: #383b3c;
+  --active: #46403a;
+  --detail: #d7d0c5;
+  --keyline: #555859;
+  --highlight: #ffac90;
+  --action: #af482d;
+  --warning: #ffad9c;
+  --warning-bg: #492e29;
+  --ok: #85d4bd;
+  --selection-edge: #d68764;
+  --selection-bg: #54382c;
+  --tint: #c7864a29;
+  --rail: linear-gradient(110deg, #171a1b, #212425 58%, #181b1c);
+}
+:root {
+  background: var(--warm);
+}
+[data-theme="dark"] .home:not(.matte) .homeLens,
+[data-theme="dark"] .studio:not(.matte) .pieceLens,
+[data-theme="dark"] .studio:not(.matte) .templates.lens {
+  background: linear-gradient(140deg, #515252d9, #313435f2 80%);
+  border-color: #fbf2e437;
+  box-shadow:
+    inset 0 1px 0 #ffffff21,
+    0 3px 12px #0005;
+}
+[data-theme="dark"] .studio:not(.matte) .templates.lens {
+  background: linear-gradient(135deg, #323537f7, #242729f7);
+}
+[data-theme="dark"] .atlas img {
+  filter: brightness(0.83) saturate(0.88);
+}
+[data-theme="dark"] dialog::backdrop {
+  background: #0607098a;
+}
+[data-theme="dark"] .toast {
+  border: 1px solid var(--keyline);
+}
+
+/* Day / night control inspired by Arslan Agayev's Theme Toggle Animation. */
+.themeControl {
+  position: relative;
+  display: flex;
+  margin-left: auto;
+  margin-right: 22px;
+}
+.themeControl small {
+  position: absolute;
+  right: 0;
+  top: 100%;
+  white-space: nowrap;
+  color: var(--warning, #a43b2a);
+}
+.mast .language {
+  margin-left: 0;
+}
+button.skySwitch,
+button.skySwitch:is(:hover, :active):not(:disabled) {
+  position: relative;
+  display: block;
+  height: 34px;
+  width: 80px;
+  padding: 0;
+  border-radius: 20px;
+  background: transparent;
+  isolation: isolate;
+}
+.sky,
+.nightSky,
+.hills,
+.skySwitch .sunlight,
+.orb {
+  position: absolute;
+  inset: 0;
+  border-radius: inherit;
+  pointer-events: none;
+}
+.sky {
+  overflow: hidden;
+  background: linear-gradient(#93de7b, #52b943);
+  box-shadow: 0 1px 2px #21381020;
+}
+.sky::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  border-radius: inherit;
+  box-shadow:
+    inset 0 1px 4px #19350e45,
+    inset 0 0 0 1px #143c1026;
+}
+.nightSky {
+  background: linear-gradient(130deg, #061206, #183a17);
+  transition: opacity 0.54s ease;
+  opacity: 0;
+}
+.hills {
+  top: 39%;
+  border-radius: 0;
+  background:
+    radial-gradient(68% 95% at 23% 100%, #236827 59%, transparent 62%),
+    radial-gradient(62% 89% at 78% 100%, #318829 59%, transparent 62%);
+  transition: filter 0.54s;
+}
+.clouds,
+.fireflies {
+  position: absolute;
+  border-radius: 50%;
+}
+.clouds {
+  top: 12px;
+  left: 50px;
+  width: 7px;
+  height: 6px;
+  background: #fffdf1;
+  box-shadow:
+    5px -2px 0 1px #fffdf1,
+    10px 0 #fffdf1,
+    5px 1px #fffdf1;
+  transition:
+    transform 0.55s cubic-bezier(0.5, 0, 0.75, 0),
+    opacity 0.4s;
+}
+.fireflies {
+  width: 2px;
+  height: 2px;
+  top: 10px;
+  left: 18px;
+  color: #ceff9a;
+  background: currentColor;
+  box-shadow:
+    0 0 5px 1px #98fb76,
+    8px 9px,
+    8px 9px 5px 1px #98fb76,
+    18px 2px,
+    18px 2px 5px 1px #98fb76,
+    -6px 11px,
+    -6px 11px 4px #aaff72,
+    21px 13px;
+  opacity: 0;
+  transform: scale(0.45);
+  transition:
+    opacity 0.4s,
+    transform 0.5s;
+}
+.orbit {
+  position: absolute;
+  left: 5px;
+  top: 5px;
+  width: 24px;
+  height: 24px;
+  border-radius: 50%;
+  transition: transform 0.75s cubic-bezier(0.68, -0.22, 0.3, 1.22);
+  pointer-events: none;
+}
+.orb {
+  overflow: hidden;
+  background: radial-gradient(at 35% 30%, #fff, #fffdf1 55%, #f3edc8);
+  box-shadow:
+    0 0 0 2px #fffdf145,
+    0 0 6px 2px #fffdf19e,
+    0 2px 5px #1733114d;
+  transition: box-shadow 0.6s;
+}
+.orb::before,
+.orb::after {
+  content: "";
+  position: absolute;
+  border-radius: 50%;
+}
+.orb::before {
+  inset: -2px 2px 2px -2px;
+  background: #173815;
+  transform: translate(-100%, -55%);
+  transition: transform 0.55s cubic-bezier(0.22, 1, 0.36, 1) 0.12s;
+}
+.orb::after {
+  width: 4px;
+  height: 4px;
+  left: 16px;
+  top: 16px;
+  background: #1b321627;
+  box-shadow:
+    -6px 4px 0 -1px #1b32162a,
+    4px -5px 0 -1px #1b321626;
+  opacity: 0;
+  transition: opacity 0.25s 0.34s;
+}
+.skySwitch .sunlight {
+  inset: -4px;
+  background: repeating-conic-gradient(#fffdf1 0 6deg, transparent 6deg 45deg);
+  mask-image: radial-gradient(transparent 56%, #000 58%);
+  transition:
+    transform 0.45s,
+    opacity 0.3s;
+}
+.skySwitch[aria-checked="true"] .nightSky {
+  opacity: 1;
+}
+.skySwitch[aria-checked="true"] .hills {
+  filter: brightness(0.35);
+}
+.skySwitch[aria-checked="true"] .clouds {
+  transform: translateX(25px);
+  opacity: 0;
+}
+.skySwitch[aria-checked="true"] .fireflies {
+  opacity: 1;
+  transform: none;
+  transition-delay: 0.24s;
+}
+.skySwitch[aria-checked="true"] .orbit {
+  transform: translateX(46px);
+}
+.skySwitch[aria-checked="true"] .orb {
+  box-shadow: 0 0 8px #baff9160;
+}
+.skySwitch[aria-checked="true"] .orb::before {
+  transform: translate(-3px, -2px);
+}
+.skySwitch[aria-checked="true"] .orb::after {
+  opacity: 1;
+}
+.skySwitch[aria-checked="true"] .sunlight {
+  opacity: 0;
+  transform: scale(0.5) rotate(42deg);
+}
+::view-transition {
+  pointer-events: none;
+}
+::view-transition-old(root),
+::view-transition-new(root) {
+  animation: none;
+  mix-blend-mode: normal;
+}
+@media (prefers-reduced-motion: reduce) {
+  .skySwitch *,
+  .skySwitch *::before,
+  .skySwitch *::after {
+    transition: none !important;
+  }
+}
+@media (forced-colors: active) {
+  .skySwitch {
+    outline: 1px solid ButtonText;
+  }
+  .skySwitch .orb {
+    background: ButtonText;
+  }
+}

@@ -1,0 +1,45 @@
+{
+  "name": "edward-map-studio",
+  "version": "1.1.5",
+  "private": true,
+  "license": "MIT",
+  "type": "module",
+  "scripts": {
+    "dev": "vite",
+    "pack:vic3": "tsx scripts/vic3.ts",
+    "verify:hoi4": "tsx tests/hoiReload.mjs",
+    "verify:vic3": "tsx tests/vic3.mjs",
+    "pack:world": "tsx scripts/pack.ts",
+    "check:pack": "tsx scripts/check.ts",
+    "build": "tsc --noEmit && vite build",
+    "tauri": "tauri",
+    "test": "tsx --test tests/*.test.ts",
+    "package": "npm run check:pack && tauri build --bundles nsis",
+    "verify": "node tests/verify.mjs",
+    "verify:cities": "tsx tests/cities.mjs",
+    "verify:geometry": "tsx tests/topology.mjs",
+    "verify:refinement": "tsx tests/refinement.mjs",
+    "verify:packaged": "tsx tests/packaged.mjs",
+    "verify:comparison": "tsx tests/closeups.mjs"
+  },
+  "dependencies": {
+    "@tauri-apps/api": "2.13.0",
+    "fflate": "0.8.4",
+    "harfbuzzjs": "1.6.4",
+    "lucide-react": "1.94.0",
+    "react": "19.3.1",
+    "react-dom": "19.3.1"
+  },
+  "devDependencies": {
+    "@tauri-apps/cli": "2.13.1",
+    "@types/node": "24.19.5",
+    "@types/react": "19.3.4",
+    "@types/react-dom": "19.3.0",
+    "playwright-core": "1.66.1",
+    "pngjs": "7.0.0",
+    "prettier": "3.10.3",
+    "tsx": "4.23.16",
+    "typescript": "5.9.3",
+    "vite": "7.3.8"
+  }
+}

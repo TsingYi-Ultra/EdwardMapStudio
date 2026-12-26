@@ -1,0 +1,55 @@
+{
+  "$schema": "https://schema.tauri.app/config/2",
+  "productName": "Edward Map Studio",
+  "identifier": "studio.edward.map",
+  "version": "1.1.5",
+  "build": {
+    "frontendDist": "../dist",
+    "devUrl": "http://localhost:1420",
+    "beforeDevCommand": "npm run dev",
+    "beforeBuildCommand": "npm run build"
+  },
+  "app": {
+    "windows": [
+      {
+        "title": "Edward Map Studio 1.1.5",
+        "backgroundColor": "#F8F5EF",
+        "width": 1480,
+        "height": 940,
+        "minWidth": 940,
+        "minHeight": 640,
+        "center": true,
+        "dragDropEnabled": false
+      }
+    ],
+    "security": {
+      "csp": "default-src 'self'; connect-src 'self' ipc: http://ipc.localhost; script-src 'self' 'wasm-unsafe-eval'; img-src 'self' blob: data:; style-src 'self' 'unsafe-inline'; font-src 'self' blob:; worker-src 'self' blob:",
+      "capabilities": [
+        {
+          "identifier": "main-window",
+          "windows": ["main"],
+          "permissions": ["core:default", "core:window:allow-destroy"]
+        }
+      ]
+    }
+  },
+  "bundle": {
+    "active": true,
+    "resources": ["resources/hoi4/", "resources/vic3/", "resources/*.txt"],
+    "targets": ["nsis"],
+    "icon": ["icons/icon.ico", "icons/icon.png"],
+    "publisher": "Edward Map Studio",
+    "shortDescription": "架空历史与文字角色扮演政治地图编辑器",
+    "windows": {
+      "webviewInstallMode": { "type": "skip" },
+      "nsis": {
+        "languages": ["SimpChinese", "English", "TradChinese"],
+        "customLanguageFiles": { "SimpChinese": "zh-CN.nsh" },
+        "displayLanguageSelector": true,
+        "installMode": "currentUser",
+        "installerHooks": "installer.nsh",
+        "installerIcon": "icons/icon.ico"
+      }
+    }
+  }
+}

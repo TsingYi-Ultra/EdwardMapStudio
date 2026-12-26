@@ -1,0 +1,89 @@
+<!doctype html>
+<html lang="zh-CN">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Edward Map Studio 1.1.5 · 分省导出、城市译名与国名排版</title>
+<style>
+:root{color-scheme:light;--ink:#2f302c;--clay:#a64226;--paper:#faf6ed;accent-color:var(--clay)}
+*{box-sizing:border-box}body{margin:0;background:var(--paper);color:var(--ink);font:15px/1.6 "Microsoft YaHei",sans-serif}
+header{display:flex;align-items:center;justify-content:space-between;border-bottom:1px solid #d9d3c6;padding:14px 3vw;gap:12px;flex-wrap:wrap}
+strong, h1{font-family:Georgia,"SimSun",serif}strong{font-size:22px;font-weight:600;letter-spacing:-.6px}
+strong span{color:var(--clay);font-size:15px;margin-left:12px;letter-spacing:0}
+nav,.row{display:flex;align-items:center;gap:8px;flex-wrap:wrap}
+main{width:94%;max-width:1680px;margin:20px auto}
+button,select{font:inherit;cursor:pointer;color:inherit;padding:6px 14px;border:1px solid #d9d3c6;background:#fffcf6;border-radius:7px}
+button:hover,select:hover{border-color:var(--clay)}button[aria-pressed=true]{color:white;background:var(--clay);border-color:var(--clay)}
+h1{font-size:clamp(21px,2vw,28px);line-height:1.3;margin:0 12px 0 0}
+p{margin:6px 0 14px;color:#635f55}
+.controls{display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap;margin-bottom:10px}
+#switch{display:flex;align-items:center;gap:10px}input{width:min(23vw,275px);cursor:ew-resize}
+#frame{position:relative;overflow:hidden;margin:auto;box-shadow:0 1px 7px #422d171f;border:1px solid #cec6ba;border-radius:6px;max-width:100%;width:min(100%,calc(73vh * var(--aspect,1.65)));background:#ede8dc}
+#viewport{max-height:80vh;overflow:auto;padding:5px}
+#frame.full{width:100%}
+#frame.original{max-width:none;width:var(--native);border:none;border-radius:0;box-shadow:none}img{width:100%;height:auto;display:block;user-select:none;pointer-events:none}
+#second{position:absolute;inset:0;clip-path:inset(0 0 0 var(--split,0%))}
+#line{position:absolute;left:var(--split);border-left:2px solid white;top:0;bottom:0;box-shadow:0 0 4px #201711}
+#frame.compare{cursor:ew-resize;touch-action:pan-y}
+footer{font-size:13px;color:#777369;text-align:center;margin:14px 0}
+[hidden]{display:none!important}
+@media(max-width:740px){main{margin:14px auto}button,select{padding:5px 8px;font-size:14px}h1{width:100%}}
+</style>
+<header><strong>Edward Map Studio<span>1.1.5</span></strong><nav aria-label="专题"></nav></header>
+<main>
+<div class="controls">
+<div class="row"><h1></h1><select aria-label="切换画面"></select><button id="size" aria-pressed="false">铺满宽度</button><button id="original" aria-pressed="false">原始像素</button></div>
+<div id="switch"><button id="prev">修改前</button><input type="range" aria-label="画面分界" min="0" max="100" value="0"><button id="next">修改后</button></div>
+</div>
+<p id="caption"></p>
+<div id="viewport"><div id="frame"><img id="first" alt=""><img id="second" alt=""><div id="line"></div></div></div>
+<footer></footer>
+</main>
+<script>
+const data=__GALLERY__;
+const $=sel=>document.querySelector(sel),nav=$("nav"),list=$("select"),slider=$("input"),frame=$("#frame"),first=$("#first"),second=$("#second");
+let category,compare;
+function move(value){
+ const v=Math.max(0,Math.min(100,value));slider.value=v;frame.style.setProperty("--split",v+"%");
+ $("#line").hidden=!compare||v===0||v===100;
+ $("#prev").setAttribute("aria-pressed",v===100);
+ $("#next").setAttribute("aria-pressed",v===0);
+}
+function render(){
+ const [name,caption,a,b,left="修改前",right="修改后"]=data.items[category][list.selectedIndex];
+ compare=!!b; $("#caption").textContent=caption;$("#switch").hidden=!compare;second.hidden=!compare;
+ frame.classList.toggle("compare",compare);
+ first.onload=measure;
+ $("#viewport").scrollTo(0,0);
+ first.src=data.images[a];first.alt=name+(compare?" "+left:"");
+ if(compare){second.src=data.images[b];second.alt=name+" "+right;}
+ else second.removeAttribute("src");
+ $("#prev").textContent=left;$("#next").textContent=right;move(compare?50:0);
+ $("footer").textContent=compare?"拖动画面或滑块对比同一机位。点击两侧按钮可查看完整画面。":"选择上方菜单切换画面。原尺寸局部由安装版导出的 PNG 直接截取。";
+}
+function choose(key) {
+ category=key; $("h1").textContent=key;
+ for(const btn of nav.children)btn.setAttribute("aria-pressed",btn.textContent===key);
+ list.replaceChildren(...data.items[key].map(([name],i)=>new Option(name,i)));render();
+}
+for(const key of Object.keys(data.items)){const btn=document.createElement("button");btn.textContent=key;btn.onclick=()=>choose(key); nav.append(btn)}
+list.onchange=render;slider.oninput=()=>move(+slider.value);$("#prev").onclick=()=>move(100);$("#next").onclick=()=>move(0);
+function drag(e){if(!compare)return;const b=frame.getBoundingClientRect();move(Math.round((e.clientX-b.left)*100/b.width))}
+frame.onpointerdown=e=>{if(compare){frame.setPointerCapture(e.pointerId);drag(e)}};
+frame.onpointermove=e=>{if(frame.hasPointerCapture(e.pointerId))drag(e)};
+function measure(){
+ frame.style.setProperty("--aspect",first.naturalWidth/first.naturalHeight);
+ frame.style.setProperty("--native",(first.naturalWidth/devicePixelRatio)+"px");
+}
+window.addEventListener("resize",measure);
+for(const [id,name] of [["size","full"],["original","original"]]){
+ $("#"+id).onclick=()=>{
+  const selected=!frame.classList.contains(name);
+  frame.classList.remove("original","full");
+  for(const other of ["size","original"])$("#"+other).setAttribute("aria-pressed","false");
+  if(selected){frame.classList.add(name);$("#"+id).setAttribute("aria-pressed","true")}
+  measure();
+ };
+}
+choose(Object.keys(data.items)[0]);
+</script>
+</html>
