@@ -8,6 +8,8 @@ import {
   provinceIds,
   type HeartsSource,
 } from "./hoiExport";
+import { countryNotes, customTags, newCountries } from "./customCountries";
+import { heartsCountries, heartsFlags } from "./countryFiles";
 import { sha, type Preview } from "./vicArchive";
 
 // 钢四原版的加载根是 history/states，州文件不加维三的 game/ 目录或 BOM。
@@ -29,9 +31,10 @@ export async function heartsArchive(
     throw Error(tr("钢四开局版本不匹配。"));
   if (!changed.size)
     throw Error(
-      tr("没有可写入游戏的归属修改。请用已有国家给至少一个省份填色。"),
+      tr("没有可写入游戏的归属修改。请给至少一个省份指定新的所有者。"),
     );
-  const tags = new Set(base.owners.filter(Boolean));
+  const createdTags = customTags(m);
+  const tags = new Set([...base.owners.filter(Boolean), ...createdTags.keys()]);
   const remaining = new Set<number>();
   let transfers = 0;
   for (let p = 1; p < w.state.length; p++) {
@@ -41,18 +44,25 @@ export async function heartsArchive(
     if (w.kind[p] !== 1) continue;
     if (!tags.has(owners[p]))
       throw Error(
-        tr("请将 ") + w.states[id].name + tr(" 对应到本开局已存在的国家。"),
+        tr("请将 ") +
+          w.states[id].name +
+          tr(" 对应到自创国家或本期开局有领土的原版国家。"),
       );
     if (owners[p] !== base.owners[p]) transfers++;
   }
-  const { files: patch, parts } = heartsPlan(
-    w,
-    source,
-    owners,
-    changed,
-    m.preset,
-  );
-  const files = Object.keys(patch).sort();
+  const {
+    files: patch,
+    parts,
+    destination,
+  } = heartsPlan(w, source, owners, changed, m.preset, createdTags);
+  const custom = newCountries(m, owners, destination);
+  const extra = heartsCountries(custom);
+  const flags = heartsFlags(custom);
+  const files = [
+    ...Object.keys(patch),
+    ...Object.keys(extra),
+    ...Object.keys(flags),
+  ].sort();
   const expected = new Map(parts.map((part) => [part.file, part]));
   const moves: string[] = [],
     versions: string[] = [],
@@ -60,6 +70,16 @@ export async function heartsArchive(
   const added = parts.length - changed.size;
   const codec = new TextEncoder();
   for (const file of files) {
+    if (Object.hasOwn(extra, file) || Object.hasOwn(flags, file)) {
+      entries[file] = flags[file] ?? codec.encode(extra[file]);
+      versions.push(
+        file +
+          tr("\r\n  新增文件，还原时删除") +
+          tr("\r\n  导出 SHA-256　") +
+          (await sha(entries[file])),
+      );
+      continue;
+    }
     const part = expected.get(file);
     const created = part && part.original !== part.id;
     const name = file.slice("history/states/".length);
@@ -108,7 +128,7 @@ export async function heartsArchive(
   const raw = unzipSync(zip, {
     filter: (entry) => {
       if (
-        !Object.hasOwn(patch, entry.name) ||
+        !Object.hasOwn(entries, entry.name) ||
         names.has(entry.name.toLowerCase())
       )
         throw Error(tr("ZIP 内州文件路径重复或未知"));
@@ -117,6 +137,14 @@ export async function heartsArchive(
     },
   });
   for (const file of files) {
+    if (!Object.hasOwn(patch, file)) {
+      if (
+        raw[file]?.length !== entries[file].length ||
+        !entries[file].every((byte, i) => raw[file][i] === byte)
+      )
+        throw Error(tr("ZIP 回读内容不符　") + file);
+      continue;
+    }
     const text = new TextDecoder("utf-8", {
       fatal: true,
       ignoreBOM: true,
@@ -162,7 +190,7 @@ export async function heartsArchive(
     files.length,
   );
   const canvas = tr(
-    "仅写入省份或整州的所有权。像素、线条、图标、兵棋、名称和配色保留在项目或 PNG 中。游戏事件仍可能改变归属。",
+    "写入省份归属和自创国家资料。原版国家的改名、改色及绘图标注只保留在项目或 PNG 中。",
   );
   const notes = added
     ? [
@@ -171,10 +199,11 @@ export async function heartsArchive(
         ),
       ]
     : [];
+  notes.unshift(...countryNotes(m, custom));
   const receipt =
     "\uFEFF" +
     [
-      tr("Edward Map Studio 1.1.5　钢铁雄心 IV 地图"),
+      tr("Edward Map Studio 1.2.0　钢铁雄心 IV 地图"),
       w.version + "　Steam 27391996　" + date,
       tr("扩展　") + w.config.dlc.join("、"),
       tr("基准　") + w.key,

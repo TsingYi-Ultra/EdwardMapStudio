@@ -166,6 +166,7 @@ export function heartsPlan(
   owners: string[],
   changed: Set<number>,
   preset: number,
+  custom?: ReadonlyMap<string, number | undefined>,
 ) {
   const base = w.starts[preset - 1] ?? w.starts[0];
   const date = base.date.slice(0, 3).join(".");
@@ -243,7 +244,22 @@ export function heartsPlan(
       .find((b) => b.key === "state")
       ?.children.find((b) => b.key === "history");
     if (!h) throw Error(tr("州历史缺失　") + file);
-    const entry = "\n\t\t" + date + " = { owner = " + tag + " }\n\t";
+    const core = custom?.has(tag) ? "\n\t\tadd_core_of = " + tag : "";
+    const capital = custom?.get(tag);
+    const addPoint =
+      capital &&
+      part.provinces.includes(capital) &&
+      !h.children.some(
+        (c) => c.key === "victory_points" && provinceIds(raw, c)[0] === capital,
+      );
+    const entry =
+      core +
+      (addPoint ? "\n\t\tvictory_points = { " + capital + " 1 }" : "") +
+      "\n\t\t" +
+      date +
+      " = { owner = " +
+      tag +
+      " }\n\t";
     files[file] = raw.slice(0, h.end - 1) + entry + raw.slice(h.end - 1);
   }
   return { files, parts, destination };

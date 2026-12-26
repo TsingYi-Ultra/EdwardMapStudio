@@ -272,7 +272,7 @@ export function setup(
   const { rewriteHistory, released } = historyRewriter(w, base, retired, gone);
   const former = new Set([...gone.keys()]);
   for (const [tag, territories] of active) {
-    const capital = w.countries[tag].capital;
+    const capital = w.countries[tag]?.capital;
     if (capital && former.has(pid(keys[capital], tag)))
       capitals.set(
         tag,
